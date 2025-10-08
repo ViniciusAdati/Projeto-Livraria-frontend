@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { searchBooks } from "../services/googleBooksService";
-import "./AuthPage.css";
-import "../components/CommunityCarousel.css";
+import '../styles/AuthPage.css'
+import "../styles/CommunityCarousel.css";
 
 type BookResult = {
   id: string;

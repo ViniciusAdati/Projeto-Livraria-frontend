@@ -3,9 +3,8 @@ import { Navbar } from "../components/Navbar";
 import { getMyBooks, deleteMyBook } from "../services/inventoryService";
 import type { IBookInventory } from "../services/inventoryService";
 import { FaTimes } from "react-icons/fa";
-
-import "../components/CommunityList.css";
-import "../components/CommunityCarousel.css";
+import "../styles/CommunityList.css";
+import "../styles/CommunityCarousel.css";
 
 export function MyShelfPage() {
   const [myBooks, setMyBooks] = useState<IBookInventory[]>([]);

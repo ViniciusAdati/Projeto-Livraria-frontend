@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
-import "./AuthPage.css";
+import "../styles/AuthPage.css";
 import { addBookToInventory } from "../services/inventoryService";
 
 export function ConfirmBookDetailsPage() {

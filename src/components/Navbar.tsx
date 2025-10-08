@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import React from 'react'
-import './Navbar.css'
+import '../styles/Navbar.css'
 // Importamos ícones relevantes para a nova estrutura
 import {
   FaHeart,

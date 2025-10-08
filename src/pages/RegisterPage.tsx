@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./AuthPage.css";
+import "../styles/AuthPage.css";
 import { register } from "../services/authService";
 
 export function RegisterPage() {

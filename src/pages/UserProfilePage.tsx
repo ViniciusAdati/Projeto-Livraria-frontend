@@ -6,8 +6,9 @@ import { getBooksForPublicProfile } from "../services/inventoryService";
 import { initiateChatApi } from "../services/chatService";
 import type { IUserPublic } from "../services/userService";
 import type { IBookInventory } from "../services/inventoryService";
-import "../components/CommunityList.css";
-import "../components/CommunityCarousel.css";
+// Linhas corretas
+import "../styles/CommunityList.css";
+import "../styles/CommunityCarousel.css";
 
 export function UserProfilePage() {
   const { id } = useParams<{ id: string }>();

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination } from "swiper/modules";
-import "./CommunityCarousel.css";
+import '../styles/CommunityCarousel.css'
 
 import { getRecentBooks } from "../services/inventoryService";
 

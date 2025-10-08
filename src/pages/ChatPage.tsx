@@ -4,7 +4,8 @@ import { useAuth } from "../hooks/useAuth";
 import { getChatHistoryApi } from "../services/chatService";
 import type { IChatMessage } from "../services/chatService";
 import { Navbar } from "../components/Navbar";
-import "./ChatPage.css"; // (Vamos criar este CSS)
+// Linha correta
+import "../styles/ChatPage.css";
 
 export function ChatPage() {
   const { negociacaoId } = useParams<{ negociacaoId: string }>();
