@@ -1,23 +1,23 @@
 // src/components/Navbar.tsx
 
-// NOVO: Adicionamos useState, useRef e useEffect
 import React, { useState, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+// 1. useNavigate foi adicionado aqui
+import { Link, useNavigate } from 'react-router-dom'
 import '../styles/Navbar.css'
 import {
   FaBell,
   FaCommentDots,
   FaSearch,
-  FaChevronDown, // NOVO: Ícone da seta para o dropdown
+  FaChevronDown,
 } from 'react-icons/fa'
 import { useAuth } from '../hooks/useAuth'
 
-// NOVO: Hook customizado para detectar cliques fora do menu
+// Hook customizado para detectar cliques fora do menu
 function useOutsideAlerter(ref, callback) {
   useEffect(() => {
     function handleClickOutside(event) {
       if (ref.current && !ref.current.contains(event.target)) {
-        callback() // Executa a função para fechar o dropdown
+        callback()
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -28,20 +28,26 @@ function useOutsideAlerter(ref, callback) {
 }
 
 export function Navbar() {
-  const { user, logout } = useAuth() // Supondo que seu hook tenha uma função logout
+  // 2. O hook useNavigate é inicializado aqui
+  const navigate = useNavigate()
+  
+  const { user, logout } = useAuth()
 
-  // NOVO: Estado para controlar se o dropdown está aberto ou fechado
   const [isDropdownOpen, setDropdownOpen] = useState(false)
-  const dropdownRef = useRef(null) // NOVO: Referência para o elemento do menu
+  const dropdownRef = useRef(null)
 
-  // NOVO: Usa o hook para fechar o menu ao clicar fora
   useOutsideAlerter(dropdownRef, () => setDropdownOpen(false))
 
+  // 3. A função handleLogout foi atualizada
   const handleLogout = () => {
-    // Chame a função de logout do seu hook de autenticação
-    // logout();
-    console.log('Usuário deslogado!')
-    setDropdownOpen(false) // Fecha o menu
+    // Chame a função de logout do seu hook de autenticação.
+    // Ela deve ser responsável por limpar o token do usuário.
+    // logout(); 
+    
+    console.log('Usuário deslogado! Redirecionando para a tela de login...')
+    
+    // Redireciona o usuário para a página de login
+    navigate('/login')
   }
 
   const navLinks = [
@@ -77,11 +83,9 @@ export function Navbar() {
           <FaSearch className="action-icon search-icon" size={20} />
         </div>
 
-        {/* ALTERADO: A área do perfil do usuário agora é o container do dropdown */}
         <div className="user-menu" ref={dropdownRef}>
-          {/* Este div se torna o gatilho que abre o menu */}
           <div
-            className="user-profile" // Mantemos sua classe para o estilo
+            className="user-profile"
             onClick={() => setDropdownOpen(!isDropdownOpen)}
           >
             <img
@@ -90,13 +94,11 @@ export function Navbar() {
               className="user-avatar-small"
             />
             <span className="user-name-label">{userMock.name}</span>
-            {/* NOVO: Seta que gira quando o menu está aberto */}
             <FaChevronDown
               className={`arrow-icon ${isDropdownOpen ? 'open' : ''}`}
             />
           </div>
 
-          {/* NOVO: O menu dropdown que só aparece quando o estado é 'true' */}
           {isDropdownOpen && (
             <ul className="dropdown-menu">
               <li>
