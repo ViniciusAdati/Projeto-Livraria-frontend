@@ -1,137 +1,78 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Navbar } from "../components/Navbar";
 import { searchBooks } from "../services/googleBooksService";
-import '../styles/AuthPage.css'
-import "../styles/CommunityCarousel.css";
+import type { BookSearchResult } from "../services/googleBooksService";
+import { useToast } from "../contexts/ToastContext";
+import "../styles/AddBookPage.css";
+import "../styles/BookCard.css";
 
-type BookResult = {
-  id: string;
-  title: string;
-  author: string;
-  imageUrl: string;
-};
-
-export function AddBookPage() {
+// Passo 1: buscar o livro. Passo 2 (ConfirmBookDetailsPage): estado e valor da cópia.
+export default function AddBookPage() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<BookResult[]>([]);
+  const [results, setResults] = useState<BookSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-
   const navigate = useNavigate();
+  const toast = useToast();
 
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!query) return;
-
+    if (!query.trim()) return;
     setLoading(true);
     setSearched(true);
-    setResults([]);
-
     try {
-      const googleBooks = await searchBooks(query);
-
-      const formattedResults: BookResult[] = googleBooks
-        .filter((item) => item.volumeInfo.imageLinks)
-        .map((item) => ({
-          id: item.id,
-          title: item.volumeInfo.title,
-          author: item.volumeInfo.authors
-            ? item.volumeInfo.authors.join(", ")
-            : "Autor desconhecido",
-          imageUrl: item.volumeInfo.imageLinks!.thumbnail.replace(
-            "http:",
-            "https:"
-          ),
-        }));
-
-      setResults(formattedResults);
-    } catch (error) {
-      alert("Erro ao buscar livros.");
+      setResults(await searchBooks(query.trim()));
+    } catch {
+      toast("Não foi possível buscar livros agora. Tente de novo.", "error");
+      setResults([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
-  const handleAddBookToShelf = (book: BookResult) => {
-    console.log("Livro selecionado:", book);
-    navigate("/livros/confirmar-detalhes", { state: { book: book } });
-  };
+  const chooseBook = (book: BookSearchResult) =>
+    navigate("/livros/confirmar-detalhes", { state: { book } });
 
   return (
-    <div>
-      <Navbar />
+    <div className="addbook-container-wrapper">
+      <main className="addbook-container">
+        <h2>Adicionar livro à estante</h2>
+        <p>Busque pelo título, autor ou ISBN e escolha a edição que você tem.</p>
 
-      <main
-        className="addbook-container"
-        style={{ maxWidth: "900px", margin: "2rem auto", padding: "0 1rem" }}
-      >
-        <h2>Adicionar Novo Livro/HQ</h2>
-        <p>
-          Busque pelo título ou ISBN para adicionar um item à sua estante de
-          trocas.
-        </p>
-
-        <form onSubmit={handleSearch} style={{ display: "flex", gap: "10px" }}>
-          <div
-            className="form-group"
-            style={{ flexGrow: 1, marginBottom: "1rem" }}
-          >
-            <input
-              type="text"
-              placeholder="Digite o título ou ISBN do livro/HQ..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="auth-button" disabled={loading}>
+        <form onSubmit={handleSearch} className="addbook-search-form">
+          <input
+            type="text"
+            placeholder="Ex.: Dom Casmurro, Tolkien, 9788535914849..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button type="submit" disabled={loading}>
             {loading ? "Buscando..." : "Buscar"}
           </button>
         </form>
 
-        <hr style={{ margin: "2rem 0" }} />
-
         <div className="results-container">
-          {!searched && <p>Digite algo para iniciar a busca.</p>}
-          {loading && <p>Carregando resultados...</p>}
           {!loading && searched && results.length === 0 && (
-            <p>Nenhum resultado encontrado para "{query}".</p>
+            <p className="list-message">Nenhum resultado para "{query}".</p>
           )}
 
-          <div
-            className="user-grid"
-            style={{
-              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-            }}
-          >
+          <div className="book-grid">
             {results.map((book) => (
-              <div key={book.id} className="book-card">
+              <div key={book.id} className="book-card clickable" onClick={() => chooseBook(book)}>
                 <div className="book-card-image">
-                  <img src={book.imageUrl} alt={book.title} />
+                  <img
+                    src={book.imageUrl}
+                    alt={book.title}
+                    onError={(e) => (e.currentTarget.src = "/sem-capa.svg")}
+                  />
                 </div>
-                <h3 className="book-card-title" title={book.title}>
-                  {book.title}
-                </h3>
-                <p
-                  style={{
-                    padding: "0 0.75rem",
-                    fontSize: "0.9rem",
-                    color: "#555",
-                  }}
-                >
-                  {book.author}
-                </p>
-
-                <button
-                  className="auth-button"
-                  style={{
-                    width: "90%",
-                    margin: "1rem auto",
-                    fontSize: "0.9rem",
-                  }}
-                  onClick={() => handleAddBookToShelf(book)}
-                >
-                  Adicionar à Estante
-                </button>
+                <div className="book-card-content">
+                  <h3 className="book-card-title" title={book.title}>
+                    {book.title}
+                  </h3>
+                  <p className="book-card-author">{book.author}</p>
+                  <button className="book-card-action">Escolher este</button>
+                </div>
               </div>
             ))}
           </div>
