@@ -1,80 +1,41 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import "./CommunityList.css";
 import { FaUserCircle } from "react-icons/fa";
-import { fetchPublicUsers } from "../services/userService";
-import type { IUserPublic } from "../services/userService";
+import "../styles/CommunityList.css";
 
-export function CommunityList() {
-  const [users, setUsers] = useState<IUserPublic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface CommunityUser {
+  id: number;
+  name: string;
+  totalLivros: number;
+}
 
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        const data = await fetchPublicUsers();
-        setUsers(data);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadUsers();
-  }, []);
+interface CommunityListProps {
+  users: CommunityUser[];
+}
 
-  const renderContent = () => {
-    if (loading) {
-      return (
-        <p style={{ textAlign: "center", padding: "1rem" }}>
-          Carregando membros...
-        </p>
-      );
-    }
-
-    if (error) {
-      return (
-        <p style={{ textAlign: "center", padding: "1rem", color: "red" }}>
-          Erro ao carregar comunidade: {error}
-        </p>
-      );
-    }
-
-    if (users.length === 0) {
-      return (
-        <p style={{ textAlign: "center", padding: "1rem" }}>
-          Nenhum usuário cadastrado ainda.
-        </p>
-      );
-    }
-
-    return (
-      <div className="user-grid">
-        {users.map((user) => (
-          <Link
-            to={`/perfil/${user.id}`}
-            key={user.id}
-            className="user-card-link"
-          >
-            <div className="user-card">
-              <FaUserCircle size={60} color="#ccc" />
-              <h3 className="user-name">{user.nome}</h3>
-              <span className="user-join-date">
-                Membro desde:{" "}
-                {new Date(user.data_cadastro).toLocaleDateString()}
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    );
-  };
-
+// Membros da comunidade; cada um leva ao perfil público com a estante.
+export const CommunityList: React.FC<CommunityListProps> = ({ users }) => {
   return (
-    <div className="list-wrapper">
-      <h2 className="carousel-title">COMUNIDADE</h2>
-      {renderContent()}
+    <div className="top-traders-list">
+      <h3>Comunidade</h3>
+      <ul>
+        {users.map((user) => (
+          <li key={user.id}>
+            <Link to={`/perfil/${user.id}`} className="community-link">
+              <FaUserCircle size={35} className="trader-avatar-placeholder" />
+              <div className="trader-info">
+                <span className="trader-name">{user.name}</span>
+                <span className="trader-trades">
+                  {user.totalLivros} {Number(user.totalLivros) === 1 ? "livro" : "livros"}
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {users.length === 0 && (
+        <p className="community-list-empty">Nenhum membro na comunidade ainda.</p>
+      )}
     </div>
   );
-}
+};

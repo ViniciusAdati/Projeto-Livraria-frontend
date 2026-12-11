@@ -1,12 +1,18 @@
+// src/pages/ConfirmBookDetailsPage.tsx (CÓDIGO ATUALIZADO)
+
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Navbar } from "../components/Navbar";
-import "../styles/AuthPage.css";
 import { addBookToInventory } from "../services/inventoryService";
+import { useToast, errorMessage } from "../contexts/ToastContext";
+
+// Importa os estilos necessários
+import "../styles/AuthPage.css";
+import "../styles/AddBookPage.css";
 
 export function ConfirmBookDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const bookDataFromSearch = location.state?.book;
 
@@ -37,14 +43,12 @@ export function ConfirmBookDetailsPage() {
     };
 
     try {
-      const response = await addBookToInventory(finalBookForApi);
-
-      console.log("Resposta da API:", response.message);
-      alert("Livro adicionado com sucesso à sua estante!");
-      navigate("/");
+      await addBookToInventory(finalBookForApi);
+      toast(`"${bookDataFromSearch.title}" foi adicionado à sua estante!`, "success");
+      navigate("/minha-estante");
     } catch (error: any) {
       console.error("Falha ao adicionar livro:", error);
-      alert(`Erro: ${error.message}`);
+      toast(errorMessage(error, "Não foi possível adicionar o livro."), "error");
     }
   };
 
@@ -54,34 +58,27 @@ export function ConfirmBookDetailsPage() {
 
   return (
     <div>
-      <Navbar />
-      <div className="auth-container">
-        <div
-          className="auth-column"
-          style={{ borderRight: "1px solid #e0e0e0" }}
-        >
+      {/* Container principal para as duas colunas */}
+      <div className="auth-container confirm-book-details-container">
+        {/* Coluna da Esquerda: Confirme o Item */}
+        <div className="auth-column confirm-item-column">
           <h2>Confirme o Item</h2>
-          <img
-            src={bookDataFromSearch.imageUrl}
-            alt={bookDataFromSearch.title}
-            style={{
-              width: "60%",
-              maxWidth: "250px",
-              margin: "0 auto",
-              display: "block",
-              border: "1px solid #ccc",
-            }}
-          />
-          <h3 style={{ textAlign: "center", marginTop: "1rem" }}>
-            {bookDataFromSearch.title}
-          </h3>
-          <p style={{ textAlign: "center", color: "#555" }}>
-            {bookDataFromSearch.author}
-          </p>
+          <div className="book-image-wrapper">
+            {" "}
+            {/* Adiciona um wrapper para a imagem */}
+            <img
+              src={bookDataFromSearch.imageUrl}
+              alt={bookDataFromSearch.title}
+              // Estilos inline removidos e movidos para o CSS
+            />
+          </div>
+          <h3 className="book-title-display">{bookDataFromSearch.title}</h3>
+          <p className="book-author-display">{bookDataFromSearch.author}</p>
         </div>
-        <div className="auth-column">
-          <h2>Adicionar Detalhes da sua Cópia</h2>
 
+        {/* Coluna da Direita: Detalhes da Cópia */}
+        <div className="auth-column add-details-column">
+          <h2>Adicionar Detalhes da sua Cópia</h2>
           <form onSubmit={handleFinalSubmit}>
             <div className="form-group">
               <label htmlFor="condition">
@@ -89,16 +86,9 @@ export function ConfirmBookDetailsPage() {
               </label>
               <select
                 id="condition"
-                className="form-group"
-                style={{
-                  width: "100%",
-                  padding: "0.75rem",
-                  fontSize: "1rem",
-                  border: "1px solid #ccc",
-                  borderRadius: "4px",
-                }}
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
+                required
               >
                 <option value="Novo">Novo (Lacrado)</option>
                 <option value="Seminovo">Seminovo (Em perfeito estado)</option>
@@ -130,14 +120,6 @@ export function ConfirmBookDetailsPage() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                style={{
-                  width: "95%",
-                  padding: "0.75rem",
-                  border: "1px solid #ccc",
-                  borderRadius: "4px",
-                  fontSize: "1rem",
-                  fontFamily: "Arial",
-                }}
               />
             </div>
 
@@ -150,3 +132,5 @@ export function ConfirmBookDetailsPage() {
     </div>
   );
 }
+
+export default ConfirmBookDetailsPage;

@@ -1,0 +1,71 @@
+/* src/styles/MyShelfPage.css */
+
+/* --- Layout Principal --- */
+.list-wrapper {
+  max-width: 1200px; /* Limita a largura do conteúdo */
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+/* --- Título "Minha Estante" (CLEAN) --- */
+.shelf-title {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #343a40; /* Cinza escuro, alinhado com o dashboard */
+  margin-bottom: 2rem;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #e9ecef; /* Linha sutil para separar */
+}
+
+/* --- Mensagens de Carregando/Vazio --- */
+.shelf-message {
+  text-align: center;
+  padding: 3rem 0;
+  font-size: 1.1rem;
+  color: #6c757d;
+}
+.shelf-message.error {
+  color: #dc3545; /* Vermelho para erros */
+}
+
+/* --- Grid dos Livros --- */
+/* Esta classe .user-grid já está no seu TSX */
+.user-grid {
+  display: grid;
+  /* Colunas responsivas, min 200px */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 30px 25px; /* Espaçamento vertical e horizontal */
+}
+
+/* Cabeçalho das páginas de lista (título + ação) */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.page-header .shelf-title {
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.page-header-action {
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  background: #007bff;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-header-action:hover {
+  background: #0062cc;
+}
+
+.page-subtitle {
+  margin: -1.25rem 0 1.75rem;
+  color: #6c757d;
+}

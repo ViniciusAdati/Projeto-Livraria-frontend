@@ -1,119 +1,121 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { getChatHistoryApi } from "../services/chatService";
+import { getChatHistoryApi, getConversations } from "../services/chatService";
 import type { IChatMessage } from "../services/chatService";
-import { Navbar } from "../components/Navbar";
-// Linha correta
+import { errorMessage } from "../contexts/ToastContext";
 import "../styles/ChatPage.css";
 
 export function ChatPage() {
   const { negociacaoId } = useParams<{ negociacaoId: string }>();
-  const { user, socket } = useAuth(); // Pega o usuário logado E o socket global
-
-  const [messagesList, setMessagesList] = useState<IChatMessage[]>([]);
+  const { user, socket } = useAuth();
+  const [messages, setMessages] = useState<IChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
+  const [other, setOther] = useState<{ id: number; nome: string } | null>(null);
   const [loading, setLoading] = useState(true);
-  const messagesEndRef = useRef<HTMLDivElement>(null); // Ref para "auto-scroll"
+  const [error, setError] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
 
-  // Efeito 1: Carregar o histórico de mensagens (via API REST)
+  // Histórico e nome da outra pessoa
   useEffect(() => {
     if (!negociacaoId) return;
-
-    const fetchHistory = async () => {
-      try {
-        setLoading(true);
-        const history = await getChatHistoryApi(negociacaoId);
-        setMessagesList(history);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchHistory();
+    setLoading(true);
+    setError(null);
+    Promise.all([getChatHistoryApi(negociacaoId), getConversations()])
+      .then(([history, conversations]) => {
+        setMessages(history);
+        const conv = conversations.find((c) => c.negociacaoId === Number(negociacaoId));
+        if (conv) setOther({ id: conv.outroUsuarioId, nome: conv.outroUsuarioNome });
+      })
+      .catch((err) => setError(errorMessage(err, "Não foi possível abrir a conversa.")))
+      .finally(() => setLoading(false));
   }, [negociacaoId]);
 
-  // Efeito 2: Conectar ao Socket.io (Ouvir e Entrar na Sala)
+  // Mensagens em tempo real
   useEffect(() => {
-    if (!socket || !negociacaoId) return; // Só rode se o socket (do AuthContext) estiver pronto
-
-    console.log("Socket pronto. Entrando na sala:", negociacaoId);
-    socket.emit("join_room", negociacaoId);
-
-    // O "Ouvinte" (Listener) de novas mensagens
-    const messageListener = (data: IChatMessage) => {
-      console.log("Mensagem recebida do socket:", data);
-      setMessagesList((prevList) => [...prevList, data]);
+    if (!socket || !negociacaoId) return;
+    const join = () => socket.emit("join_room", negociacaoId);
+    join();
+    socket.on("connect", join); // entra de novo na sala se a conexão cair
+    const onMessage = (data: IChatMessage & { negociacaoId: number }) => {
+      if (Number(data.negociacaoId) === Number(negociacaoId)) {
+        setMessages((prev) => [...prev, data]);
+      }
     };
-
-    socket.on("receive_message", messageListener);
-
-    // Função de "Limpeza": Roda quando o usuário sai desta página
+    socket.on("receive_message", onMessage);
     return () => {
-      console.log("Saindo da sala do socket:", negociacaoId);
-      socket.off("receive_message", messageListener); // Desliga o ouvinte
+      socket.off("connect", join);
+      socket.off("receive_message", onMessage);
     };
   }, [socket, negociacaoId]);
 
-  // Efeito 3: Auto-scroll para a última mensagem
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messagesList]);
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
-  // Função para ENVIAR uma mensagem (via WebSocket)
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !socket || !user || !negociacaoId) return;
+    const conteudo = newMessage.trim();
+    if (!conteudo || !socket || !user || !negociacaoId) return;
 
-    const messageData = {
-      negociacaoId: negociacaoId,
-      remetenteId: user.id,
+    socket.emit("send_message", {
+      negociacaoId: Number(negociacaoId),
       remetente_nome: user.nome,
-      conteudo: newMessage,
-      timestamp: new Date().toISOString(),
-    };
-
-    socket.emit("send_message", messageData);
-
-    setMessagesList((prevList) => [...prevList, messageData]);
+      conteudo,
+    });
+    // Mostra na hora para quem enviou; o servidor repassa para a outra pessoa.
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        remetente_id: user.id,
+        remetente_nome: user.nome,
+        conteudo,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
     setNewMessage("");
   };
 
-  if (loading) {
-    return (
-      <div>
-        <Navbar />
-        <p>Carregando histórico de chat...</p>
-      </div>
-    );
-  }
+  if (loading) return <p className="list-message chat-page-container">Carregando conversa...</p>;
+  if (error) return <p className="list-message chat-page-container">{error}</p>;
 
   return (
     <div className="chat-page-container">
-      <Navbar />
       <div className="chat-window">
         <div className="chat-header">
-          <h3>Sala de Negociação</h3>
+          <h3>
+            {other ? (
+              <>
+                Conversa com <Link to={`/perfil/${other.id}`}>{other.nome}</Link>
+              </>
+            ) : (
+              "Negociação"
+            )}
+          </h3>
         </div>
         <div className="chat-body">
-          {messagesList.map((msg) => (
+          {messages.length === 0 && (
+            <p className="chat-empty">Diga oi e combine a troca!</p>
+          )}
+          {messages.map((msg) => (
             <div
-              key={msg.id || Math.random()}
-              className={`message-bubble ${
-                msg.remetente_id === user?.id ? "sent" : "received"
-              }`}
+              key={msg.id}
+              className={`message-bubble ${msg.remetente_id === user?.id ? "sent" : "received"}`}
             >
-              <strong>{msg.remetente_nome}:</strong>
+              <strong>{msg.remetente_nome}</strong>
               <p>{msg.conteudo}</p>
               <span className="timestamp">
-                {new Date(msg.timestamp).toLocaleTimeString()}
+                {new Date(msg.timestamp).toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </span>
             </div>
           ))}
-          <div ref={messagesEndRef} />
+          <div ref={endRef} />
         </div>
-        <form className="chat-footer" onSubmit={handleSendMessage}>
+        <form className="chat-footer" onSubmit={handleSend}>
           <input
             type="text"
             placeholder="Digite sua mensagem..."
@@ -126,3 +128,5 @@ export function ChatPage() {
     </div>
   );
 }
+
+export default ChatPage;

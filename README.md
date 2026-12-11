@@ -1,56 +1,57 @@
-# Projeto Interface: Sistema de Troca de Livros (Front-End)
+# Book Exchange · Front-end do SEBO Online
 
-Interface de usuário (UI) construída em React para consumir a API de Troca de Livros, como parte do projeto da disciplina de Web 2.
+Interface em React do **SEBO Online**, plataforma de troca de livros feita na disciplina de Web 2. Cada pessoa monta a sua estante, guarda na lista de desejos os livros que quer conseguir e combina a troca com o dono pelo chat em tempo real.
 
-> **Versão completa:** este repositório é a primeira versão, separada. O projeto evoluiu para o [SEBO Online](https://github.com/ViniciusAdati/sebo-online-book-exchange), que junta front-end, back-end e MySQL num `docker-compose` e serve a interface pelo Nginx.
+Este repositório é o front-end separado e consome a [book-exchange-api](https://github.com/ViniciusAdati/book-exchange-api). O projeto completo, com front, API e MySQL num único `docker-compose`, está em [sebo-online-book-exchange](https://github.com/ViniciusAdati/sebo-online-book-exchange).
 
-API usada por esta interface: [book-exchange-api](https://github.com/ViniciusAdati/book-exchange-api).
+![Página inicial](assets/02-inicio.png)
 
-## Tecnologias Utilizadas
+## Telas
 
-* **React 18**
-* **Vite** (Build tool)
-* **TypeScript**
-* **React Router DOM** (Para gerenciamento de rotas/páginas)
-* **React Context API** (Para gerenciamento de estado global de Autenticação e Socket)
-* **Axios** (Para chamadas à API REST)
-* **Socket.io-Client** (Para conexão com o chat em tempo real)
-* **Swiper.js** (Para os carrosséis da Homepage)
-* **React-Icons**
+| Minha estante | Lista de desejos |
+|:---:|:---:|
+| ![Minha estante](assets/03-minha-estante.png) | ![Lista de desejos](assets/04-lista-de-desejos.png) |
+| **Buscar livro para adicionar** | **Detalhes da cópia** |
+| ![Adicionar livro](assets/05-adicionar-livro.png) | ![Detalhes da cópia](assets/06-detalhes-da-copia.png) |
+| **Perfil público** | **Chat da negociação** |
+| ![Perfil](assets/07-perfil.png) | ![Chat](assets/08-chat.png) |
+| **Conversas** | **Configurações** |
+| ![Conversas](assets/09-conversas.png) | ![Configurações](assets/10-configuracoes.png) |
 
----
+## Funcionalidades
 
-## Configuração e Inicialização
+- Login e cadastro; as páginas internas exigem login e, depois de entrar, você volta para onde estava.
+- Página inicial com os números da sua conta, livros recentes e membros da comunidade.
+- Estante: busca por título, autor ou ISBN (Google Books, com a Open Library como alternativa), escolha da edição, estado, valor e descrição.
+- Lista de desejos com coração nos livros e página própria.
+- Perfil público de cada membro e página de configurações (nome, cidade e estado).
+- Chat em tempo real com Socket.io, lista de conversas e notificações.
+- Avisos na tela no lugar dos `alert()` do navegador.
 
-### 1. Pré-requisitos (Back-End)
+## Estrutura
 
-Este projeto é **apenas** a interface e depende 100% do servidor Back-end ([book-exchange-api](https://github.com/ViniciusAdati/book-exchange-api)).
+```
+src/
+  components/   barra de navegação, cards de livro, painel de conversas, rota protegida
+  contexts/     sessão (AuthContext) e avisos na tela (ToastContext)
+  hooks/        useAuth e useWishlist
+  pages/        uma página por rota
+  services/     chamadas à API (axios) e busca de livros
+  styles/       CSS de cada tela
+```
 
-1.  O servidor Back-end **DEVE** estar rodando (na porta `3002`, conforme configurado).
-2.  O arquivo `src/services/api.ts` (deste projeto) está configurado para apontar para a `baseURL`: `http://localhost:3002/api`.
+## Tecnologias
 
-### 2. Instalação e Execução
+React 19 · TypeScript · Vite · React Router · Axios · Socket.io-client · React Icons
 
-1.  Abra um **segundo terminal** (separado do back-end).
-2.  Entre nesta pasta do front-end.
-3.  Instale todas as dependências:
-    ```bash
-    npm install
-    ```
-4.  Execute o servidor de desenvolvimento (Vite):
-    ```bash
-    npm run dev
-    ```
-5.  O Vite iniciará o site. Abra o navegador no endereço local fornecido (geralmente `http://localhost:5173`).
+## Como rodar
 
-Resultado final - Home
-<img width="1872" height="917" alt="image" src="https://github.com/user-attachments/assets/29825745-dd4d-495d-a51d-bd595dd89c26" />
+1. Suba a [book-exchange-api](https://github.com/ViniciusAdati/book-exchange-api) em http://localhost:3000 (o Vite repassa `/api` para ela).
+2. Instale e rode:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Abra http://localhost:5173. Com os dados de demonstração da API (`npm run seed` lá), entre com `ana@sebo.demo` e a senha `demo1234`.
 
-Resultado final - perfil
-<img width="1876" height="918" alt="image" src="https://github.com/user-attachments/assets/4992b490-3afa-4ea1-8382-876c46e7bc05" />
-
-Resultado final - cadastro
-<img width="1872" height="914" alt="image" src="https://github.com/user-attachments/assets/77da6d78-47a3-4a38-af3c-1dc5d6b0f0ed" />
-
-Resultado final - batepapo
-<img width="1873" height="916" alt="image" src="https://github.com/user-attachments/assets/17a3380d-289a-4eb1-a739-2d7948b0e65a" />
+Para gerar a versão de produção: `npm run build` (arquivos em `dist/`).

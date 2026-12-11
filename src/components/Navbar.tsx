@@ -1,108 +1,112 @@
-// src/components/Navbar.tsx
+import { useState, useRef, useEffect } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { FaBell, FaCommentDots, FaChevronDown, FaBookOpen } from "react-icons/fa";
+import { useAuth } from "../hooks/useAuth";
+import { NotificationPopup } from "./NotificationPopup";
+import "../styles/Navbar.css";
 
-import React, { useState, useRef, useEffect } from 'react'
-// 1. useNavigate foi adicionado aqui
-import { Link, useNavigate } from 'react-router-dom'
-import '../styles/Navbar.css'
-import {
-  FaBell,
-  FaCommentDots,
-  FaSearch,
-  FaChevronDown,
-} from 'react-icons/fa'
-import { useAuth } from '../hooks/useAuth'
-
-// Hook customizado para detectar cliques fora do menu
-function useOutsideAlerter(ref, callback) {
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (ref.current && !ref.current.contains(event.target)) {
-        callback()
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [ref, callback])
+interface NavbarProps {
+  onChatIconClick: () => void;
 }
 
-export function Navbar() {
-  // 2. O hook useNavigate é inicializado aqui
-  const navigate = useNavigate()
-  
-  const { user, logout } = useAuth()
+// Fecha um menu quando se clica fora dele.
+function useOutsideClick(ref: React.RefObject<HTMLElement | null>, onOutside: () => void) {
+  useEffect(() => {
+    const handle = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) onOutside();
+    };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [ref, onOutside]);
+}
 
-  const [isDropdownOpen, setDropdownOpen] = useState(false)
-  const dropdownRef = useRef(null)
+const initials = (nome?: string) =>
+  (nome || "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join("");
 
-  useOutsideAlerter(dropdownRef, () => setDropdownOpen(false))
+export function Navbar({ onChatIconClick }: NavbarProps) {
+  const navigate = useNavigate();
+  const { user, logout, unreadCount, notifications, markAsRead } = useAuth();
+  const [isDropdownOpen, setDropdownOpen] = useState(false);
+  const [isNotificationOpen, setNotificationOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
 
-  // 3. A função handleLogout foi atualizada
+  useOutsideClick(dropdownRef, () => setDropdownOpen(false));
+  useOutsideClick(notificationRef, () => setNotificationOpen(false));
+
   const handleLogout = () => {
-    // Chame a função de logout do seu hook de autenticação.
-    // Ela deve ser responsável por limpar o token do usuário.
-    // logout(); 
-    
-    console.log('Usuário deslogado! Redirecionando para a tela de login...')
-    
-    // Redireciona o usuário para a página de login
-    navigate('/login')
-  }
+    logout();
+    navigate("/login");
+  };
 
   const navLinks = [
-    { to: '/dashboard', label: 'Dashboard' },
-    { to: '/minha-colecao', label: 'Minha Coleção' },
-    { to: '/lista-desejos', label: 'Lista de Desejos' },
-    { to: '/buscar', label: 'Buscar' },
-  ]
-
-  const userMock = {
-    name: user?.nome || 'Maria Silva',
-    avatarUrl: user?.avatarUrl || 'https://via.placeholder.com/40', // Placeholder
-  }
+    { to: "/", label: "Início", end: true },
+    { to: "/livros/adicionar", label: "Adicionar Livro" },
+    { to: "/minha-estante", label: "Minha Estante" },
+    { to: "/lista-de-desejos", label: "Lista de Desejos" },
+  ];
 
   return (
     <nav className="navbar-container">
       <div className="navbar-logo">
-        <Link to="/">TrocaHQ</Link>
+        <Link to="/">
+          <FaBookOpen /> SEBO <span>Online</span>
+        </Link>
       </div>
 
       <div className="navbar-links-main">
         {navLinks.map((link) => (
-          <Link key={link.to} to={link.to} className="nav-link-item">
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            className={({ isActive }) => `nav-link-item ${isActive ? "active" : ""}`}
+          >
             {link.label}
-          </Link>
+          </NavLink>
         ))}
       </div>
 
       <div className="navbar-user-actions">
         <div className="action-icons">
-          <FaBell className="action-icon" size={20} />
-          <FaCommentDots className="action-icon" size={20} />
-          <FaSearch className="action-icon search-icon" size={20} />
+          <div className="notification-bell-wrapper" ref={notificationRef}>
+            <button
+              type="button"
+              className="icon-button"
+              title="Notificações"
+              onClick={() => setNotificationOpen((open) => !open)}
+            >
+              <FaBell className="action-icon" size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isNotificationOpen && (
+              <NotificationPopup
+                notifications={notifications}
+                onClose={() => setNotificationOpen(false)}
+                onMarkAsRead={markAsRead}
+              />
+            )}
+          </div>
+          <button type="button" className="icon-button" title="Conversas" onClick={onChatIconClick}>
+            <FaCommentDots className="action-icon" size={20} />
+          </button>
         </div>
 
         <div className="user-menu" ref={dropdownRef}>
-          <div
-            className="user-profile"
-            onClick={() => setDropdownOpen(!isDropdownOpen)}
-          >
-            <img
-              src={userMock.avatarUrl}
-              alt={userMock.name}
-              className="user-avatar-small"
-            />
-            <span className="user-name-label">{userMock.name}</span>
-            <FaChevronDown
-              className={`arrow-icon ${isDropdownOpen ? 'open' : ''}`}
-            />
+          <div className="user-profile" onClick={() => setDropdownOpen((open) => !open)}>
+            <span className="user-avatar-initials">{initials(user?.nome)}</span>
+            <span className="user-name-label">{user?.nome}</span>
+            <FaChevronDown className={`arrow-icon ${isDropdownOpen ? "open" : ""}`} />
           </div>
-
           {isDropdownOpen && (
-            <ul className="dropdown-menu">
+            <ul className="dropdown-menu" onClick={() => setDropdownOpen(false)}>
               <li>
-                <Link to="/perfil">Meu Perfil</Link>
+                <Link to={`/perfil/${user?.id}`}>Meu perfil público</Link>
               </li>
               <li>
                 <Link to="/configuracoes">Configurações</Link>
@@ -118,5 +122,5 @@ export function Navbar() {
         </div>
       </div>
     </nav>
-  )
+  );
 }

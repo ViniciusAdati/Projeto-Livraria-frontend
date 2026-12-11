@@ -1,45 +1,56 @@
-import React from 'react'
-import { Navbar } from '../components/Navbar' // Navbar no topo do layout
+import { useState, useEffect } from "react";
+import SummaryCards from "../components/SummaryCards";
+import { CommunityList } from "../components/CommunityList";
+import { RecentBooksList } from "../components/RecentBooksList";
+import { useAuth } from "../hooks/useAuth";
+import api from "../services/api";
+import "../styles/HomePage.css";
 
-// Componentes principais
-import SummaryCards from '../components/SummaryCards'
-import MatchList from '../components/MatchList'
-import QuickActions from '../components/QuickActions'
-import RecentActivity from '../components/RecentActivity'
-import TopTradersList from '../components/TopTradersList'
-
-import '../styles/HomePage.css' // Estilo do layout
+interface CommunityUser {
+  id: number;
+  name: string;
+  totalLivros: number;
+}
 
 export function HomePage() {
+  const { user } = useAuth();
+  const [communityUsers, setCommunityUsers] = useState<CommunityUser[]>([]);
+  const [loadingCommunity, setLoadingCommunity] = useState(true);
+  const [errorCommunity, setErrorCommunity] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get<CommunityUser[]>("/users/community")
+      .then((response) => setCommunityUsers(response.data.filter((u) => u.id !== user?.id)))
+      .catch(() => setErrorCommunity("Não foi possível carregar a comunidade."))
+      .finally(() => setLoadingCommunity(false));
+  }, []);
+
   return (
     <div className="homepage-layout">
-      {/* Navbar fixada fora do container principal */}
-      <Navbar />
-
       <main className="dashboard-content">
-        <h1 className="dashboard-title">Dashboard de Matches</h1>
+        <h1 className="dashboard-title">Olá, {user?.nome?.split(" ")[0]}!</h1>
         <p className="dashboard-subtitle">
-          Encontre trocas perfeitas para sua coleção
+          Encontre livros para trocar com outros leitores da comunidade.
         </p>
 
-        {/* Linha de cards de resumo */}
         <SummaryCards />
 
-        {/* Grid principal */}
         <div className="dashboard-grid">
-          {/* Coluna principal: lista de matches */}
           <section className="main-column">
-            <MatchList />
+            <RecentBooksList />
           </section>
-
-          {/* Coluna lateral: ações rápidas, atividades e top traders */}
           <aside className="sidebar-column">
-            <QuickActions />
-            <RecentActivity />
-            <TopTradersList />
+            {loadingCommunity && <p>Carregando comunidade...</p>}
+            {errorCommunity && <p className="form-error-message">{errorCommunity}</p>}
+            {!loadingCommunity && !errorCommunity && (
+              <CommunityList users={communityUsers} />
+            )}
           </aside>
         </div>
       </main>
     </div>
-  )
+  );
 }
+
+export default HomePage;
