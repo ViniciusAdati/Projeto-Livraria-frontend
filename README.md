@@ -2,6 +2,10 @@
 
 Interface de usuário (UI) construída em React para consumir a API de Troca de Livros, como parte do projeto da disciplina de Web 2.
 
+> **Versão completa:** este repositório é a primeira versão, separada. O projeto evoluiu para o [SEBO Online](https://github.com/ViniciusAdati/Projeto-web2-SEBO-ONLINE), que junta front-end, back-end e MySQL num `docker-compose` e serve a interface pelo Nginx.
+
+API usada por esta interface: [Projeto-Livraria-backend](https://github.com/ViniciusAdati/Projeto-Livraria-backend).
+
 ## Tecnologias Utilizadas
 
 * **React 18**
@@ -20,7 +24,7 @@ Interface de usuário (UI) construída em React para consumir a API de Troca de 
 
 ### 1. Pré-requisitos (Back-End)
 
-Este projeto é **apenas** a interface e depende 100% do servidor Back-end (`Backend-WEB2-PROJETO`).
+Este projeto é **apenas** a interface e depende 100% do servidor Back-end ([Projeto-Livraria-backend](https://github.com/ViniciusAdati/Projeto-Livraria-backend)).
 
 1.  O servidor Back-end **DEVE** estar rodando (na porta `3002`, conforme configurado).
 2.  O arquivo `src/services/api.ts` (deste projeto) está configurado para apontar para a `baseURL`: `http://localhost:3002/api`.
